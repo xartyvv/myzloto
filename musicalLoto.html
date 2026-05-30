@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Музыкальное Лото</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.5/jsmediatags.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+        <div class="header-wrapper">
+            <header><h1 id="ui-main-title">Музыкальное Лото</h1></header>
+            <button class="settings-gear-btn" onclick="switchTab('settings-panel')" id="ui-btn-settings" title="Настройки">⚙️</button>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('game-panel')" id="ui-tab-game">Игра</button>
+            <button class="tab-btn" onclick="switchTab('cards-panel')" id="ui-tab-cards">Карточки</button>
+        </div>
+        
+        <!-- ИГРОВОЕ ПОЛЕ -->
+        <div id="game-panel" class="panel active">
+            <div class="game-layout">
+                <div class="board-area">
+                    <h2>🕹️ Игровое поле</h2>
+                    <div id="rubric-tabs-container" class="rubric-tabs"></div>
+                    <div id="dynamic-board">
+                        <div style="color: #666; font-weight: bold;">Создайте рубрику и загрузите файлы в настройках.</div>
+                    </div>
+                </div>
+                <div class="status-area">
+                    <h2>📊 Статус билетов</h2>
+                    <div id="ticket-status-list"><div style="color:#666; font-size: 1.1rem; font-weight: bold;">Сгенерируйте билеты во вкладке "Карточки".</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- КАРТОЧКИ -->
+        <div id="cards-panel" class="panel">
+            <h2>🎫 Генерация билетов (По рубрикам)</h2>
+            
+            <div class="config-row" style="background: #fafafa; padding: 20px; border: 3px solid #000; border-radius: var(--radius-md); box-shadow: 4px 4px 0 #000;">
+                <div class="config-item">
+                    <label>Выберите рубрику для билетов:</label>
+                    <select id="ticket-rubric-select" onchange="updateTicketMaxInfo()"></select>
+                </div>
+                <div class="config-item" style="display: flex; flex-direction: column; justify-content: flex-end;">
+                    <span id="ticket-max-info" style="font-weight: bold; color: var(--c-purple); margin-bottom: 5px;">Доступно треков: 0</span>
+                    <span id="ticket-max-combinations" style="font-weight: bold; color: var(--c-orange); padding-bottom: 10px;">Макс. уникальных билетов: 0</span>
+                </div>
+            </div>
+
+            <div class="config-row" style="margin-bottom: 15px;">
+                <div class="config-item" style="flex: 100%;">
+                    <label>Режим генерации билетов:</label>
+                    <select id="ticket-unique-mode" onchange="updateTicketMaxInfo()" style="width: 100%; padding: 12px; border: 3px solid var(--c-black); border-radius: var(--radius-md); font-size: 1.1rem; background: #fafafa; font-weight: bold;">
+                        <option value="combinations">Классический (Много билетов, любые случайные комбинации)</option>
+                        <option value="balanced">Сбалансированный (Контроль пересечений, золотая середина)</option>
+                        <option value="strict">Строгий (Без общих треков вообще, 100% один победитель, мало билетов)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="balanced-mode-settings" style="display: none; margin-bottom: 20px; padding: 15px; background: #fff; border: 3px dashed var(--c-orange); border-radius: var(--radius-md);">
+                <label style="font-weight:bold; font-size:1.1rem;">Допустимое количество общих треков между билетами:</label>
+                <div style="display: flex; align-items: center; gap: 15px; margin-top: 10px;">
+                    <input type="number" id="ticket-max-overlap" value="2" min="0" style="width: 100px; padding: 10px; font-weight:bold; border: 3px solid #000; border-radius: 8px; font-size:1.1rem;">
+                    <span style="font-size: 0.95rem; color: #555; line-height:1.3;">Точный расчет максимума невозможен.<br>Чем больше число — тем больше билетов можно создать, но выше шанс одновременной ничьей.</span>
+                </div>
+            </div>
+            <div class="config-row">
+                <div class="config-item"><label>Треков в билете:</label><input type="number" id="ticket-tracks-total" value="15" min="1" oninput="updateTicketMaxInfo()"></div>
+                <div class="config-item"><label>Строк в билете:</label><input type="number" id="ticket-rows" value="5" min="1"></div>
+                <div class="config-item"><label>Колонок в билете:</label><input type="number" id="ticket-cols" value="5" min="1"></div>
+                <div class="config-item"><label>Кол-во билетов:</label><input type="number" id="ticket-qty" value="10" min="1"></div>
+            </div>
+            
+            <button class="btn-main" onclick="generateBingoTickets()">✨ Сгенерировать билеты</button>
+            <button class="btn-main" style="background: var(--c-white); color: var(--c-black);" onclick="clearTickets()">🗑 Очистить все</button>
+            <button class="btn-main" style="background: #4CAF50; color: white;" onclick="window.print()">🖨 Печать билетов</button>
+            
+            <div class="config-row" style="margin-top: 20px; background: #fafafa; padding: 15px; border: 3px solid #000; border-radius: var(--radius-md);">
+                <span style="font-weight: bold; margin-right: 15px;">Отображение в билетах:</span>
+                <label style="cursor: pointer; margin-right: 15px;">
+                    <input type="radio" name="ticket-view-mode" value="titles" checked onchange="toggleTicketView()"> Названия треков
+                </label>
+                <label style="cursor: pointer;">
+                    <input type="radio" name="ticket-view-mode" value="numbers" onchange="toggleTicketView()"> Номера
+                </label>
+            </div>
+
+            <div id="tickets-output" class="cards-print-grid view-titles"></div>
+        </div>
+
+        <!-- НАСТРОЙКИ -->
+        <div id="settings-panel" class="panel">
+            <h2>
+                <span>⚙️ Настройки и рубрики</span>
+            </h2>
+
+            <div class="save-load-block">
+                <div style="flex: 1;">
+                    <h3 style="margin: 0 0 5px 0;">Сохранение проекта</h3>
+                    <p style="margin: 0; font-size: 0.9rem; color: #555;">Сохраните настройки, рубрики и созданные билеты. После загрузки нужно будет заново выбрать папки.</p>
+                </div>
+                <button class="btn-main" style="background: var(--c-purple);" onclick="saveProject()">💾 Сохранить вручную</button>
+                <label class="btn-main" style="background: var(--c-yellow); color: #000; cursor: pointer;">
+                    📂 Загрузить <input type="file" style="display:none;" accept=".json" onchange="loadProject(event)">
+                </label>
+                <button id="btn-autosave" class="btn-main" style="background: #2E8B57; color: white; display: flex; align-items: center;" onclick="toggleAutosave()">🔄 Автосейв: ВЫКЛ</button>
+            </div>
+
+           <div class="config-row" style="background: #fafafa; padding: 20px; border: 3px solid #000; border-radius: var(--radius-md); box-shadow: 4px 4px 0 #000;">
+                <div class="config-item" style="display: flex; align-items: center; gap: 15px; min-width: 300px; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <input type="checkbox" id="setting-randomize" checked style="width: 25px; height: 25px; cursor: pointer;" onchange="applyGlobalSettings()">
+                        <label for="setting-randomize" style="margin: 0; cursor: pointer;">Рандомизировать треки под номерами</label>
+                    </div>
+                    <button id="btn-force-randomize" class="btn-main" style="padding: 8px 15px; font-size: 0.9rem;" onclick="forceRandomizeUIDs()">🎲 Перемешать сейчас</button>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="margin: 0; font-size: 1.5rem; text-transform: uppercase;">Рубрики игры:</h3>
+                <button class="btn-main btn-add" onclick="addRubric()">+ Создать рубрику</button>
+            </div>
+            
+            <div id="dynamic-rubrics"></div>
+
+           <div class="track-list-container">
+                <div style="padding: 15px; background: #eee; border-bottom: 3px solid #000; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                    <span style="font-weight: 900; text-transform: uppercase; font-size: 1.2rem;">Управление медиа:</span>
+                    <input type="text" id="track-search-input" placeholder="🔍 Поиск трека..." style="padding: 8px 15px; border: 2px solid #000; border-radius: 8px; font-weight: bold; width: 300px;" oninput="refreshSettingsList()">
+                </div>
+                <div id="loaded-tracks-list"><div style="padding:20px; text-align:center; color:#666; font-weight: bold;">Список пуст.</div></div>
+            </div>
+        </div>
+    </div>
+
+     <!-- Интерактивный плеер на весь экран -->
+    <div id="player-modal" class="modal-overlay">
+        <span class="modal-close" onclick="closePlayerModal()">&times;</span>
+
+        <div id="modal-bg-gradient"></div>
+        <img id="modal-bg-img" class="modal-bg-element" src="">
+        <video id="modal-bg-video" class="modal-bg-element" loop muted playsinline></video>
+
+        <div class="modal-content-area" id="modal-content-area">
+            
+            <div class="modal-left-col">
+                <div class="media-container" id="media-container">
+                    <img id="modal-fg-img" class="media-content" src="" alt="Обложка">
+                    <video id="modal-fg-video" class="media-content" loop muted playsinline preload="auto"></video>
+                    <div id="modal-fg-placeholder" class="modal-cover-placeholder">💿</div>
+                </div>
+                
+                <div class="modal-track-info-bottom">
+                    <div id="modal-title" class="modal-track-title">Трек</div>
+                    <div id="modal-artist" class="modal-track-artist"></div>
+                </div>
+            </div>
+            
+            <div class="modal-right" id="modal-right-panel">
+                <div id="lyrics-container" class="lyrics-container"></div>
+            </div>
+        </div>
+
+        <div class="audio-controls-wrapper" style="max-width: 550px;">
+            
+            <div id="player-track-settings" style="position: absolute; bottom: 100%; right: 10px; margin-bottom: 15px; background: rgba(20, 20, 20, 0.95); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.15); border-radius: 12px; padding: 12px; display: none; flex-direction: column; gap: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); width: 170px; z-index: 20;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size:0.85rem; color:#ccc; font-weight:bold;">Старт (с):</span>
+                    <input type="number" id="player-setting-offset" style="width: 55px; background: #333; color: white; border: 1px solid #555; border-radius: 6px; padding: 3px 5px; font-size: 0.9rem; text-align: center;" onchange="updateCurrentTrackOffset(this.value)">
+                </div>
+                <div id="player-setting-format-block" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size:0.85rem; color:#ccc; font-weight:bold;">Видео:</span>
+                    <select id="player-setting-format" style="width: 75px; background: #333; color: white; border: 1px solid #555; border-radius: 6px; padding: 3px; font-size: 0.9rem;" onchange="updateCurrentTrackFormat(this.value)">
+                        <option value="16 / 9">16:9</option>
+                        <option value="9 / 16">9:16</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="mini-control-btn" onclick="restartFromOffset()" title="Начать с заданного момента">⏮</button>
+            <button class="play-pause-btn" id="custom-play-btn">⏸</button>
+            <span class="time-display" id="custom-time-current">0:00</span>
+            <div class="progress-bar-container" id="custom-progress-container">
+                <div class="progress-bg"><div class="progress-fill" id="custom-progress-fill"></div></div>
+            </div>
+            <span class="time-display" id="custom-time-total">0:00</span>
+            <button class="mini-control-btn" onclick="togglePlayerSettings()" title="Настройки трека">⚙️</button>
+            <audio id="global-audio-player"></audio>
+        </div>
+    </div>
+
+
+    <script src="functions.js"></script>
+</body>
+</html>
